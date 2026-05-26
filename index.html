@@ -1,0 +1,1698 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simulador Financeiro | Churrascaria Minuano</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #f3f4f6;
+      --panel: #ffffff;
+      --panel-2: #f9fafb;
+      --text: #111827;
+      --muted: #6b7280;
+      --line: #e5e7eb;
+      --dark: #141414;
+      --dark-2: #242424;
+      --accent: #b45309;
+      --accent-2: #92400e;
+      --accent-soft: #fff7ed;
+      --good: #047857;
+      --good-soft: #ecfdf5;
+      --bad: #b91c1c;
+      --bad-soft: #fef2f2;
+      --warn: #78350f;
+      --warn-soft: #fffbeb;
+      --shadow: 0 14px 34px rgba(17, 24, 39, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, Arial, sans-serif;
+    }
+
+    .app { display: grid; grid-template-columns: 284px 1fr; min-height: 100vh; }
+    aside {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow: auto;
+      background: var(--dark);
+      color: #fff;
+      padding: 24px 18px;
+    }
+    .brand { padding-bottom: 18px; border-bottom: 1px solid rgba(255,255,255,.12); }
+    .brand-tag {
+      display: inline-block;
+      margin-bottom: 12px;
+      padding: 6px 10px;
+      border: 1px solid rgba(251,146,60,.35);
+      border-radius: 999px;
+      color: #fed7aa;
+      background: rgba(180,83,9,.22);
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .brand h1 { margin: 0 0 10px; font-size: 25px; line-height: 1.08; }
+    .brand p { margin: 0; color: #d1d5db; font-size: 13px; line-height: 1.45; }
+    .nav { display: grid; gap: 8px; margin-top: 18px; }
+    .nav button, .mobile-tabs button, .btn { cursor: pointer; }
+    .nav button {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border: 0;
+      background: transparent;
+      color: #d1d5db;
+      padding: 12px;
+      border-radius: 8px;
+      text-align: left;
+      font-size: 14px;
+      font-weight: 800;
+    }
+    .nav button:hover { background: rgba(255,255,255,.08); color: #fff; }
+    .nav button.active { background: #fff; color: var(--dark); }
+    .nav span {
+      width: 30px;
+      height: 30px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 8px;
+      background: rgba(255,255,255,.10);
+      font-size: 12px;
+    }
+    .nav button.active span { background: var(--accent-soft); color: var(--accent); }
+    .sidebar-kpi {
+      margin-top: 20px;
+      padding: 14px;
+      border-radius: 8px;
+      background: rgba(255,255,255,.08);
+      border: 1px solid rgba(255,255,255,.14);
+    }
+    .sidebar-kpi small { display: block; color: #9ca3af; margin-bottom: 6px; }
+    .sidebar-kpi strong { font-size: 22px; }
+
+    .mobile-tabs {
+      display: none;
+      gap: 8px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      overflow-x: auto;
+      padding: 10px;
+      background: var(--dark);
+    }
+    .mobile-tabs button {
+      white-space: nowrap;
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 999px;
+      padding: 9px 12px;
+      color: #fff;
+      background: rgba(255,255,255,.08);
+      font-weight: 800;
+      font-size: 13px;
+    }
+    .mobile-tabs button.active { background: #fff; color: var(--dark); }
+
+    main { width: 100%; max-width: 1360px; padding: 26px; }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      gap: 18px;
+      margin-bottom: 22px;
+      padding: 22px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      box-shadow: var(--shadow);
+    }
+    .topbar h2 { margin: 0 0 8px; font-size: clamp(24px, 3vw, 34px); line-height: 1.1; }
+    .topbar p { margin: 0; color: var(--muted); line-height: 1.5; max-width: 860px; }
+    .version {
+      align-self: flex-start;
+      white-space: nowrap;
+      border-radius: 999px;
+      padding: 9px 12px;
+      background: var(--accent-soft);
+      border: 1px solid #fed7aa;
+      color: #9a3412;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .page { display: none; }
+    .page.active { display: block; }
+    .section-title { margin: 18px 0 12px; }
+    .section-title h3 { margin: 0 0 6px; font-size: 21px; }
+    .section-title p { margin: 0; color: var(--muted); line-height: 1.45; max-width: 820px; }
+    .grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; }
+    .span-4 { grid-column: span 4; }
+    .span-5 { grid-column: span 5; }
+    .span-6 { grid-column: span 6; }
+    .span-7 { grid-column: span 7; }
+    .span-8 { grid-column: span 8; }
+    .span-12 { grid-column: span 12; }
+    .card, .kpi, .diagnostic {
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+    .card {
+      min-width: 0;
+      padding: 18px;
+      border: 1px solid var(--line);
+      background: var(--panel);
+    }
+    .card h4 { margin: 0 0 6px; font-size: 17px; }
+    .hint { margin: 0 0 14px; color: var(--muted); font-size: 13px; line-height: 1.45; }
+
+    .form-grid, .mini-grid, .rate-grid, .mode-grid, .filter-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .filter-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: end; }
+    .full { grid-column: 1 / -1; }
+    label.input-label {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 7px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+    label.input-label small { color: var(--muted); font-weight: 700; }
+    input, select {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      outline: none;
+      background: #fff;
+      color: var(--text);
+      font: inherit;
+      font-size: 15px;
+    }
+    input:focus, select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px rgba(180,83,9,.13);
+    }
+
+    .alert {
+      display: none;
+      margin-top: 14px;
+      border-radius: 8px;
+      border: 1px solid #fde68a;
+      background: var(--warn-soft);
+      color: #92400e;
+      padding: 12px 14px;
+      font-size: 14px;
+    }
+    .alert.show { display: block; }
+    .mini, .rate-card {
+      min-width: 0;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      background: var(--panel-2);
+    }
+    .mini span { display: block; color: var(--muted); font-size: 12px; margin-bottom: 6px; }
+    .mini strong { display: block; font-size: 17px; word-break: break-word; }
+    .mode {
+      display: block;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 13px;
+      background: #fff;
+      cursor: pointer;
+    }
+    .mode.selected { border-color: var(--accent); background: var(--accent-soft); }
+    .mode input { width: auto; margin-right: 8px; }
+    .mode p { margin: 7px 0 0 25px; color: var(--muted); font-size: 13px; line-height: 1.35; }
+    .rate-title { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+    .rate-title span { color: var(--muted); font-size: 12px; font-weight: 800; text-align: right; }
+    .rate-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 0;
+      border-top: 1px solid var(--line);
+      font-size: 13px;
+    }
+    .rate-row span { color: var(--muted); }
+    .rate-row strong { white-space: nowrap; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+    .card .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .kpi {
+      min-width: 0;
+      min-height: 120px;
+      padding: 18px;
+      border: 1px solid var(--line);
+      background: #fff;
+    }
+    .kpi.featured { background: var(--dark); color: #fff; }
+    .kpi.good { background: var(--good-soft); border-color: #bbf7d0; }
+    .kpi.bad { background: var(--bad-soft); border-color: #fecaca; }
+    .kpi span { display: block; margin-bottom: 10px; color: var(--muted); font-size: 13px; line-height: 1.35; }
+    .kpi.featured span, .kpi.featured em { color: #d1d5db; }
+    .kpi strong { display: block; font-size: clamp(20px, 2.1vw, 28px); word-break: break-word; }
+    .kpi em { display: block; margin-top: 8px; color: var(--muted); font-size: 12px; font-style: normal; line-height: 1.35; }
+    .positive { color: var(--good); }
+    .negative { color: var(--bad); }
+
+    .diagnostic {
+      padding: 22px;
+      background: var(--dark);
+      color: #fff;
+    }
+    .diagnostic.success { background: #064e3b; }
+    .diagnostic.warning { background: #78350f; }
+    .diagnostic.danger { background: #7f1d1d; }
+    .diagnostic h4 { margin: 0 0 10px; color: #fbbf24; font-size: 19px; }
+    .diagnostic p { margin: 0; color: #f3f4f6; line-height: 1.65; }
+    .note {
+      margin-top: 12px;
+      border: 1px dashed #f59e0b;
+      border-radius: 8px;
+      padding: 14px;
+      background: var(--warn-soft);
+      color: #92400e;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+    .chart-card { min-height: 390px; }
+    canvas { width: 100% !important; max-height: 340px; }
+    .chart-fallback { display: none; margin-top: 10px; color: var(--muted); font-size: 13px; }
+    .chart-fallback.show { display: block; }
+
+    .table-wrap { overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
+    table { width: 100%; min-width: 820px; border-collapse: collapse; font-size: 14px; }
+    th, td { padding: 12px 13px; border-bottom: 1px solid var(--line); background: #fff; text-align: right; }
+    th:first-child, td:first-child { text-align: left; font-weight: 800; }
+    th {
+      background: #f3f4f6;
+      color: #374151;
+      font-size: 12px;
+      letter-spacing: .2px;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .best-row td { background: var(--good-soft); color: #065f46; }
+
+    .btn {
+      border: 0;
+      border-radius: 8px;
+      padding: 12px 15px;
+      background: var(--dark);
+      color: #fff;
+      font: inherit;
+      font-weight: 800;
+    }
+    .btn.secondary { background: #fff; color: var(--dark); border: 1px solid var(--line); }
+    .step-footer { display: flex; justify-content: space-between; gap: 10px; margin-top: 18px; }
+
+    @media (max-width: 1080px) {
+      .app { grid-template-columns: 1fr; }
+      aside { display: none; }
+      .mobile-tabs { display: flex; }
+      main { padding: 18px; }
+      .span-4, .span-5, .span-6, .span-7, .span-8, .span-12 { grid-column: span 12; }
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .mode-grid, .rate-grid { grid-template-columns: 1fr; }
+      .filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 640px) {
+      main { padding: 14px; }
+      .topbar { flex-direction: column; padding: 18px; }
+      .form-grid, .mini-grid, .kpi-grid, .card .kpi-grid, .filter-grid { grid-template-columns: 1fr; }
+      .step-footer { flex-direction: column; }
+      .btn { width: 100%; }
+      table { min-width: 760px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="mobile-tabs" id="mobileTabs">
+    <button type="button" data-page="entrada" class="active">1. Entrada</button>
+    <button type="button" data-page="bandeiras">2. Bandeiras</button>
+    <button type="button" data-page="taxas">3. Taxas</button>
+    <button type="button" data-page="custos">4. Gastos</button>
+    <button type="button" data-page="pronampe">5. PRONAMPE</button>
+    <button type="button" data-page="fluxo">6. Fluxo</button>
+    <button type="button" data-page="resultado">7. Resultado</button>
+    <button type="button" data-page="conclusao">8. Conclusao</button>
+  </div>
+
+  <div class="app">
+    <aside>
+      <div class="brand">
+        <span class="brand-tag">Churrascaria Minuano</span>
+        <h1>Simulador Financeiro</h1>
+        <p>Comparacao de taxas, fluxo de caixa, antecipacao e capital de giro.</p>
+      </div>
+      <nav class="nav" id="sideNav">
+        <button type="button" data-page="entrada" class="active"><span>01</span>Entrada</button>
+        <button type="button" data-page="bandeiras"><span>02</span>Bandeiras</button>
+        <button type="button" data-page="taxas"><span>03</span>Taxas</button>
+        <button type="button" data-page="custos"><span>04</span>Gastos</button>
+        <button type="button" data-page="pronampe"><span>05</span>PRONAMPE</button>
+        <button type="button" data-page="fluxo"><span>06</span>Fluxo</button>
+        <button type="button" data-page="resultado"><span>07</span>Resultado</button>
+        <button type="button" data-page="conclusao"><span>08</span>Conclusao</button>
+      </nav>
+      <div class="sidebar-kpi">
+        <small>Economia maxima estimada</small>
+        <strong id="sidebarEconomia">R$ 0,00</strong>
+      </div>
+    </aside>
+
+    <main>
+      <section class="topbar">
+        <div>
+          <h2 id="pageTitle">Dados de venda</h2>
+          <p id="pageDescription">Informe o faturamento e o mix de pagamento da churrascaria.</p>
+        </div>
+        <div class="version">Versao 2.0 estavel</div>
+      </section>
+
+      <section class="page active" id="page-entrada">
+        <div class="section-title">
+          <h3>Faturamento e formas de pagamento</h3>
+          <p>Dinheiro e Pix entram no faturamento total e ajudam a reduzir o buraco de caixa quando a antecipacao e interrompida.</p>
+        </div>
+        <div class="grid">
+          <div class="card span-7">
+            <h4>Entradas principais</h4>
+            <p class="hint">A soma de dinheiro, Pix, debito e credito precisa fechar em 100%.</p>
+            <div class="form-grid">
+              <div class="full"><label class="input-label" for="faturamento">Faturamento mensal bruto <small>R$</small></label><input id="faturamento" type="number" step="100" value="385000"></div>
+              <div><label class="input-label" for="dinheiro">Dinheiro <small>%</small></label><input id="dinheiro" type="number" step="0.01" value="8"></div>
+              <div><label class="input-label" for="pix">Pix <small>%</small></label><input id="pix" type="number" step="0.01" value="16"></div>
+              <div><label class="input-label" for="debito">Debito <small>%</small></label><input id="debito" type="number" step="0.01" value="31"></div>
+              <div><label class="input-label" for="credito">Credito a vista <small>%</small></label><input id="credito" type="number" step="0.01" value="45"></div>
+            </div>
+            <div id="mixAlert" class="alert"></div>
+          </div>
+          <div class="card span-5">
+            <h4>Resumo do mix</h4>
+            <p class="hint">Valores calculados automaticamente.</p>
+            <div class="mini-grid">
+              <div class="mini"><span>Dinheiro</span><strong id="valorDinheiro">R$ 0,00</strong></div>
+              <div class="mini"><span>Pix</span><strong id="valorPix">R$ 0,00</strong></div>
+              <div class="mini"><span>Debito</span><strong id="valorDebito">R$ 0,00</strong></div>
+              <div class="mini"><span>Credito</span><strong id="valorCredito">R$ 0,00</strong></div>
+            </div>
+          </div>
+        </div>
+        <div class="step-footer"><span></span><button class="btn" type="button" data-go="bandeiras">Proximo: bandeiras</button></div>
+      </section>
+
+      <section class="page" id="page-bandeiras">
+        <div class="section-title">
+          <h3>Cenarios de bandeira</h3>
+          <p>Trabalhe com media, extremos ou percentual manual de Elo.</p>
+        </div>
+        <div class="grid">
+          <div class="card span-8">
+            <h4>Modo de calculo</h4>
+            <div class="mode-grid">
+              <label class="mode"><input type="radio" name="modoBandeira" value="todos" checked><strong>Comparar todos</strong><p>So outras, media e so Elo lado a lado.</p></label>
+              <label class="mode"><input type="radio" name="modoBandeira" value="media"><strong>Media simples</strong><p>Media entre outras bandeiras e Elo.</p></label>
+              <label class="mode"><input type="radio" name="modoBandeira" value="outras"><strong>So outras bandeiras</strong><p>Melhor caso para o Santander.</p></label>
+              <label class="mode"><input type="radio" name="modoBandeira" value="elo"><strong>So Elo</strong><p>Pior caso para o Santander.</p></label>
+              <label class="mode"><input type="radio" name="modoBandeira" value="manual"><strong>Percentual real de Elo</strong><p>Use quando souber a participacao real.</p></label>
+            </div>
+          </div>
+          <div class="card span-4">
+            <h4>Percentual real de Elo</h4>
+            <p class="hint">So entra quando o modo manual estiver selecionado.</p>
+            <label class="input-label" for="eloManual">Elo nos cartoes <small>%</small></label>
+            <input id="eloManual" type="number" value="20" step="0.01">
+            <div class="note">Quando esse dado chegar, a simulacao fica mais precisa.</div>
+          </div>
+        </div>
+        <div class="step-footer"><button class="btn secondary" type="button" data-go="entrada">Voltar</button><button class="btn" type="button" data-go="taxas">Proximo: taxas</button></div>
+      </section>
+
+      <section class="page" id="page-taxas">
+        <div class="section-title">
+          <h3>Taxas cadastradas</h3>
+          <p>As taxas ficam em cards pequenos, sem tabela larga.</p>
+        </div>
+        <div class="grid">
+          <div class="card span-6">
+            <h4>Santander</h4>
+            <p class="hint">Taxas por modalidade, bandeira e antecipacao.</p>
+            <div class="rate-grid">
+              <div class="rate-card"><div class="rate-title"><strong>Debito</strong><span>Com antecipacao</span></div><div class="rate-row"><span>Outras</span><strong>0,75%</strong></div><div class="rate-row"><span>Elo</span><strong>1,35%</strong></div><div class="rate-row"><span>Media</span><strong>1,05%</strong></div></div>
+              <div class="rate-card"><div class="rate-title"><strong>Debito</strong><span>Sem antecipacao</span></div><div class="rate-row"><span>Outras</span><strong>0,86%</strong></div><div class="rate-row"><span>Elo</span><strong>1,66%</strong></div><div class="rate-row"><span>Media</span><strong>1,26%</strong></div></div>
+              <div class="rate-card"><div class="rate-title"><strong>Credito</strong><span>Com antecipacao</span></div><div class="rate-row"><span>Outras</span><strong>2,79%</strong></div><div class="rate-row"><span>Elo</span><strong>3,39%</strong></div><div class="rate-row"><span>Media</span><strong>3,09%</strong></div></div>
+              <div class="rate-card"><div class="rate-title"><strong>Credito</strong><span>Sem antecipacao</span></div><div class="rate-row"><span>Outras</span><strong>1,98%</strong></div><div class="rate-row"><span>Elo</span><strong>2,78%</strong></div><div class="rate-row"><span>Media</span><strong>2,38%</strong></div></div>
+            </div>
+          </div>
+          <div class="card span-6">
+            <h4>Sicoob atual</h4>
+            <p class="hint">Sem separacao por Elo por enquanto.</p>
+            <div class="rate-grid">
+              <div class="rate-card"><div class="rate-title"><strong>Debito</strong><span>Atual</span></div><div class="rate-row"><span>Sem antecipacao</span><strong>1,20%</strong></div><div class="rate-row"><span>Total com antecipacao</span><strong>1,20%</strong></div></div>
+              <div class="rate-card"><div class="rate-title"><strong>Credito</strong><span>Atual</span></div><div class="rate-row"><span>Sem antecipacao</span><strong>1,90%</strong></div><div class="rate-row"><span>Antecipacao</span><strong>1,60%</strong></div><div class="rate-row"><span>Total com antecipacao</span><strong>3,50%</strong></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="step-footer"><button class="btn secondary" type="button" data-go="bandeiras">Voltar</button><button class="btn" type="button" data-go="custos">Ver gastos e caixa</button></div>
+      </section>
+
+      <section class="page" id="page-custos">
+        <div class="section-title">
+          <h3>Gastos e necessidade de caixa</h3>
+          <p>Informe gastos, prazos e caixa disponivel.</p>
+        </div>
+        <div class="grid">
+          <div class="card span-5">
+            <h4>Gastos da operacao</h4>
+            <div class="form-grid">
+              <div class="full"><label class="input-label" for="gastoSemanal">Gastos semanais <small>R$</small></label><input id="gastoSemanal" type="number" value="40000" step="100"></div>
+              <div class="full"><label class="input-label" for="gastoMensalExtra">Gastos mensais extras <small>R$</small></label><input id="gastoMensalExtra" type="number" value="0" step="100"></div>
+              <div><label class="input-label" for="semanasReserva">Reserva minima <small>semanas</small></label><input id="semanasReserva" type="number" value="1" step="0.5"></div>
+              <div><label class="input-label" for="diasTransicao">Transicao sem antecipar <small>dias</small></label><input id="diasTransicao" type="number" value="30"></div>
+              <div class="full"><label class="input-label" for="caixaDisponivel">Caixa disponivel <small>R$</small></label><input id="caixaDisponivel" type="number" value="0" step="100"></div>
+            </div>
+          </div>
+          <div class="card span-7">
+            <h4>Prazo de recebimento</h4>
+            <div class="form-grid">
+              <div><label class="input-label" for="prazoDebito">Debito sem antecipar <small>dias</small></label><input id="prazoDebito" type="number" value="1"></div>
+              <div><label class="input-label" for="prazoCredito">Credito sem antecipar <small>dias</small></label><input id="prazoCredito" type="number" value="30"></div>
+              <div><label class="input-label" for="prazoAnt">Com antecipacao <small>dias</small></label><input id="prazoAnt" type="number" value="1"></div>
+              <div><label class="input-label" for="semanasFluxo">Semanas projetadas <small>n.</small></label><input id="semanasFluxo" type="number" value="8" min="4" max="16"></div>
+              <div class="full"><label class="input-label" for="criterioCapital">Regua principal</label><select id="criterioCapital"><option value="prudente" selected>Colchao recomendado: contas + reserva + credito em espera</option><option value="liquido">Minimo: pagar contas e manter reserva</option></select></div>
+            </div>
+            <div class="kpi-grid" style="margin-top:14px">
+              <div class="kpi featured"><span>Gasto mensal estimado</span><strong id="gastoMensalEstimado">R$ 0,00</strong><em>Semana x 4,33 + extras</em></div>
+              <div class="kpi"><span>Entradas imediatas por mes</span><strong id="entradasImediatasMes">R$ 0,00</strong><em>Dinheiro + Pix + debito rapido</em></div>
+              <div class="kpi"><span>Reserva desejada</span><strong id="reservaDesejada">R$ 0,00</strong></div>
+              <div class="kpi"><span>Credito represado na transicao</span><strong id="creditoTransicao">R$ 0,00</strong><em>Recebivel que deixa de cair no curto prazo</em></div>
+              <div class="kpi"><span>Falta para contas + reserva</span><strong id="capitalLiquido">R$ 0,00</strong><em>Minimo para pagar o periodo e manter reserva</em></div>
+              <div class="kpi" id="capitalCard"><span>Colchao recomendado</span><strong id="capitalNecessario">R$ 0,00</strong><em>Minimo + seguranca do credito em espera</em></div>
+            </div>
+          </div>
+        </div>
+        <div class="grid" style="margin-top:16px">
+          <div class="card span-12">
+            <h4>Ponte de caixa da transicao</h4>
+            <p class="hint">Esta e a conta simples do periodo sem antecipar: caixa que ja existe + entradas que caem - gastos. A reserva vem depois.</p>
+            <div class="kpi-grid">
+              <div class="kpi"><span>Caixa hoje</span><strong id="ponteCaixaHoje">R$ 0,00</strong></div>
+              <div class="kpi"><span>Entradas no periodo</span><strong id="ponteEntradas">R$ 0,00</strong><em>Dinheiro + Pix + recebiveis que caem no prazo</em></div>
+              <div class="kpi featured"><span>Total disponivel no periodo</span><strong id="ponteDisponivel">R$ 0,00</strong><em>Caixa hoje + entradas</em></div>
+              <div class="kpi"><span>Gastos no periodo</span><strong id="ponteGastos">R$ 0,00</strong></div>
+              <div class="kpi" id="ponteSaldoCard"><span>1. Sobra/falta para pagar contas</span><strong id="ponteSaldoAntesReserva">R$ 0,00</strong><em>Total disponivel - gastos</em></div>
+              <div class="kpi"><span>Reserva desejada</span><strong id="ponteReserva">R$ 0,00</strong></div>
+              <div class="kpi" id="ponteSaldoReservaCard"><span>2. Sobra/falta apos reserva</span><strong id="ponteSaldoComReserva">R$ 0,00</strong><em>Depois de separar a reserva desejada</em></div>
+              <div class="kpi"><span>Recebivel em espera</span><strong id="ponteCreditoEspera">R$ 0,00</strong><em>Credito que ainda nao caiu no periodo</em></div>
+            </div>
+          </div>
+        </div>
+        <div class="grid" style="margin-top:16px"><div class="diagnostic span-12" id="caixaBox"><h4>Diagnostico de caixa</h4><p id="caixaDiagnostico">Calculando...</p></div></div>
+        <div class="step-footer"><button class="btn secondary" type="button" data-go="taxas">Voltar</button><button class="btn" type="button" data-go="pronampe">Proximo: PRONAMPE</button></div>
+      </section>
+
+      <section class="page" id="page-fluxo">
+        <div class="section-title">
+          <h3>Fluxo de caixa semanal</h3>
+          <p>Veja se parar de antecipar cria falta de caixa nas proximas semanas.</p>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi featured"><span>Menor caixa sem antecipacao</span><strong id="menorCaixaSem">R$ 0,00</strong></div>
+          <div class="kpi"><span>Minimo para nao faltar caixa</span><strong id="capitalFluxo">R$ 0,00</strong><em>So aparece se o caixa semanal ficar negativo</em></div>
+          <div class="kpi"><span>Credito represado</span><strong id="fluxoCreditoTransicao">R$ 0,00</strong><em>Credito que deixa de cair na transicao</em></div>
+          <div class="kpi"><span>Colchao recomendado</span><strong id="fluxoCapitalAlvo">R$ 0,00</strong><em>Inclui reserva e credito em espera</em></div>
+          <div class="kpi"><span>Com antecipacao cobre gastos</span><strong id="semanaCobreCom">-</strong><em id="resultadoSemanalCom">R$ 0,00 por semana</em></div>
+          <div class="kpi"><span>Sem antecipacao cobre gastos</span><strong id="semanaCobreSem">-</strong><em id="resultadoSemanalSem">R$ 0,00 por semana</em></div>
+          <div class="kpi"><span>Caixa final sem antecipacao</span><strong id="caixaFinalSem">R$ 0,00</strong></div>
+          <div class="kpi"><span>Caixa final com PRONAMPE</span><strong id="caixaFinalPronampe">R$ 0,00</strong></div>
+        </div>
+        <div class="grid" style="margin-top:16px"><div class="diagnostic span-12" id="fluxoLeituraBox"><h4>Leitura do fluxo</h4><p id="fluxoLeitura">Calculando...</p></div></div>
+        <div class="grid" style="margin-top:16px"><div class="card chart-card span-12"><h4>Entradas semanais x gastos</h4><canvas id="chartCobertura"></canvas><div class="chart-fallback" id="coberturaFallback">Grafico indisponivel. A tabela abaixo continua funcionando.</div></div></div>
+        <div class="grid" style="margin-top:16px"><div class="card chart-card span-12"><h4>Comparativo de caixa acumulado</h4><canvas id="chartFluxo"></canvas><div class="chart-fallback" id="fluxoFallback">Grafico indisponivel. A tabela abaixo continua funcionando.</div></div></div>
+        <div class="grid" style="margin-top:16px"><div class="card span-12"><h4>Tabela semanal</h4><div class="table-wrap"><table><thead><tr><th>Semana</th><th>Entradas com antecipacao</th><th>Entradas sem antecipacao</th><th>Gastos</th><th>Resultado com antecipacao</th><th>Resultado sem antecipacao</th><th>Juros/parcela PRONAMPE</th><th>Caixa com antecipacao</th><th>Caixa sem antecipacao</th><th>Caixa com PRONAMPE</th><th>Leitura</th></tr></thead><tbody id="fluxoBody"></tbody></table></div></div></div>
+        <div class="step-footer"><button class="btn secondary" type="button" data-go="pronampe">Voltar</button><button class="btn" type="button" data-go="resultado">Proximo: resultado</button></div>
+      </section>
+
+      <section class="page" id="page-resultado">
+        <div class="section-title">
+          <h3>Resultado operacional</h3>
+          <p>Use os filtros para comparar conforme a necessidade.</p>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi featured"><span>Custo atual estimado</span><strong id="kpiAtual">R$ 0,00</strong><em>Sicoob com antecipacao</em></div>
+          <div class="kpi"><span>Melhor cenario filtrado</span><strong id="kpiMelhor">R$ 0,00</strong><em id="kpiMelhorNome">-</em></div>
+          <div class="kpi"><span>Economia mensal filtrada</span><strong id="kpiEconomiaMes">R$ 0,00</strong></div>
+          <div class="kpi"><span>Economia anual filtrada</span><strong id="kpiEconomiaAno">R$ 0,00</strong></div>
+        </div>
+        <div class="grid" style="margin-top:16px">
+          <div class="card span-12">
+            <h4>Filtros do resultado</h4>
+            <div class="filter-grid">
+              <div><label class="input-label" for="filtroBanco">Banco</label><select id="filtroBanco"><option value="todos">Todos</option><option value="Sicoob">Sicoob</option><option value="Santander">Santander</option></select></div>
+              <div><label class="input-label" for="filtroAnt">Antecipacao</label><select id="filtroAnt"><option value="todos">Todos</option><option value="com">Com antecipacao</option><option value="sem">Sem antecipacao</option></select></div>
+              <div><label class="input-label" for="filtroBandeira">Bandeira</label><select id="filtroBandeira"><option value="todos">Todas</option><option value="So outras">So outras</option><option value="Media">Media</option><option value="So Elo">So Elo</option><option value="Elo real">Elo real</option></select></div>
+              <button class="btn secondary" id="limparFiltros" type="button">Limpar filtros</button>
+            </div>
+          </div>
+        </div>
+        <div class="grid" style="margin-top:16px"><div class="card span-12"><h4>Tabela comparativa</h4><div class="table-wrap"><table><thead><tr><th>Cenario</th><th>Custo mensal</th><th>Economia mensal</th><th>Economia anual</th><th>Custo sobre faturamento</th><th>Observacao</th></tr></thead><tbody id="scenarioBody"></tbody></table></div></div></div>
+        <div class="grid" style="margin-top:16px"><div class="card chart-card span-8"><h4>Custo mensal por cenario</h4><canvas id="chartCustos"></canvas><div class="chart-fallback" id="custosFallback">Grafico indisponivel. A tabela acima continua funcionando.</div></div><div class="card chart-card span-4"><h4>Mix de pagamentos</h4><canvas id="chartMix"></canvas><div class="chart-fallback" id="mixFallback">Grafico indisponivel.</div></div></div>
+        <div class="grid" style="margin-top:16px"><div class="diagnostic span-12"><h4>Diagnostico automatico</h4><p id="diagnostico">Calculando...</p></div></div>
+        <div class="step-footer"><button class="btn secondary" type="button" data-go="fluxo">Voltar</button><button class="btn" type="button" data-go="conclusao">Ver conclusao</button></div>
+      </section>
+
+      <section class="page" id="page-pronampe">
+        <div class="section-title">
+          <h3>PRONAMPE e capital de giro</h3>
+          <p>Primeiro veja quanto caixa falta em cada regua. Depois informe a proposta do banco para comparar parcela, juros e seguranca.</p>
+        </div>
+        <div class="grid" style="margin-bottom:16px">
+          <div class="card span-12">
+            <h4>Referencia para o valor do PRONAMPE</h4>
+            <p class="hint">Nao existe um unico numero certo. Use a regua minima se a pergunta for "quanto preciso para nao faltar caixa"; use a regua com reserva se a pergunta for "quanto preciso para atravessar sem consumir a reserva"; use o colchao recomendado se quiser cobrir tambem o credito que fica em espera.</p>
+            <div class="kpi-grid">
+              <div class="kpi good"><span>1. Minimo para pagar contas</span><strong id="pronampeMinimoContas">R$ 0,00</strong><em>So evita caixa negativo</em><button class="btn secondary" type="button" data-fill-pronampe="contas">Usar este valor</button></div>
+              <div class="kpi"><span>2. Contas + reserva desejada</span><strong id="pronampeMinimoReserva">R$ 0,00</strong><em>Evita consumir a reserva minima</em><button class="btn secondary" type="button" data-fill-pronampe="reserva">Usar este valor</button></div>
+              <div class="kpi bad"><span>3. Colchao recomendado</span><strong id="pronampeColchao">R$ 0,00</strong><em>Reserva + credito em espera</em><button class="btn secondary" type="button" data-fill-pronampe="colchao">Usar este valor</button></div>
+            </div>
+            <div class="note" id="pronampeReferenciaTexto">Calculando referencia do credito.</div>
+          </div>
+        </div>
+        <div class="grid">
+          <div class="card span-5">
+            <h4>Dados do credito</h4>
+            <div class="form-grid">
+              <div class="full"><label class="input-label" for="valorPronampe">Valor pretendido/contratado <small>R$</small></label><input id="valorPronampe" type="number" value="0" step="100"></div>
+              <div><label class="input-label" for="taxaJurosAnual">Taxa de juros anual <small>% a.a.</small></label><input id="taxaJurosAnual" type="number" value="6" step="0.01"></div>
+              <div><label class="input-label" for="carenciaPronampe">Carencia <small>meses</small></label><input id="carenciaPronampe" type="number" value="11" min="0"></div>
+              <div><label class="input-label" for="prazoPronampe">Prazo total <small>meses</small></label><input id="prazoPronampe" type="number" value="48"></div>
+              <div><label class="input-label" for="parcelaPronampe">Parcela manual <small>R$ opcional</small></label><input id="parcelaPronampe" type="number" value="0" step="100"></div>
+            </div>
+            <div class="note" id="pronampeResumo">Aguardando dados do PRONAMPE.</div>
+          </div>
+          <div class="diagnostic span-7" id="pronampeBox"><h4>Leitura do PRONAMPE</h4><p id="diagnosticoPronampe">Quando a parcela for informada, o simulador compara com a economia operacional.</p></div>
+        </div>
+        <div class="grid" style="margin-top:16px"><div class="card chart-card span-12"><h4>Reguas de caixa x PRONAMPE informado</h4><canvas id="chartCapital"></canvas><div class="chart-fallback" id="capitalFallback">Grafico indisponivel.</div></div></div>
+        <div class="grid" style="margin-top:16px"><div class="card span-12"><h4>Evolucao mensal estimada</h4><div class="table-wrap"><table><thead><tr><th>Mes</th><th>Tipo</th><th>Saldo inicial</th><th>Juros</th><th>Amortizacao</th><th>Pagamento</th><th>Saldo final</th></tr></thead><tbody id="cronogramaPronampeBody"></tbody></table></div></div></div>
+        <div class="step-footer"><button class="btn secondary" type="button" data-go="custos">Voltar</button><button class="btn" type="button" data-go="fluxo">Proximo: fluxo semanal</button></div>
+      </section>
+
+      <section class="page" id="page-conclusao">
+        <div class="section-title">
+          <h3>Conclusao final</h3>
+          <p>Conclusao cruzando custo operacional, caixa e PRONAMPE.</p>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi featured"><span>Melhor cenario operacional</span><strong id="finalMelhorCenario">-</strong><em id="finalMelhorCusto">R$ 0,00</em></div>
+          <div class="kpi"><span>Colchao recomendado</span><strong id="finalCapitalNecessario">R$ 0,00</strong></div>
+          <div class="kpi"><span>Parcela PRONAMPE</span><strong id="finalParcela">R$ 0,00</strong></div>
+          <div class="kpi" id="finalImpactoCard"><span>Impacto mensal no caixa</span><strong id="finalImpacto">R$ 0,00</strong></div>
+        </div>
+        <div class="grid" style="margin-top:16px">
+          <div class="diagnostic span-7" id="conclusaoBox"><h4 id="conclusaoTitulo">Conclusao pendente</h4><p id="conclusaoTexto">Informe valor, parcela e prazo.</p></div>
+          <div class="card span-5">
+            <h4>Resumo da decisao</h4>
+            <div class="mini-grid">
+              <div class="mini"><span>Economia mensal</span><strong id="finalEconomiaMes">R$ 0,00</strong></div>
+              <div class="mini"><span>Economia anual</span><strong id="finalEconomiaAno">R$ 0,00</strong></div>
+              <div class="mini"><span>Total pago no credito</span><strong id="finalTotalPago">R$ 0,00</strong></div>
+              <div class="mini"><span>Juros estimados</span><strong id="finalJuros">R$ 0,00</strong></div>
+            </div>
+          </div>
+        </div>
+        <div class="grid" style="margin-top:16px">
+          <div class="card span-12">
+            <h4>Mapa mensal das opcoes</h4>
+            <p class="hint">Aqui nao e ranking automatico. E a foto mensal: quanto custa cada alternativa, quanto economiza, se melhora ou aperta caixa, e onde entra o PRONAMPE.</p>
+            <div class="table-wrap"><table><thead><tr><th>Opcao</th><th>Custo maquininha/mes</th><th>Economia vs hoje</th><th>PRONAMPE/mes</th><th>Impacto durante divida</th><th>Depois da divida</th><th>Caixa e risco</th></tr></thead><tbody id="finalMonthlyMatrixBody"></tbody></table></div>
+          </div>
+        </div>
+        <div class="grid" style="margin-top:16px">
+          <div class="card span-12">
+            <h4>Como o colchao recomendado foi calculado</h4>
+            <p class="hint">Este numero nao e lucro nem custo. E uma reserva sugerida para atravessar a transicao sem antecipar, considerando recebiveis que deixam de cair no curto prazo.</p>
+            <div class="kpi-grid">
+              <div class="kpi"><span>Credito represado</span><strong id="finalCalcCreditoRepresado">R$ 0,00</strong><em>Credito mensal x dias represados / 30</em></div>
+              <div class="kpi"><span>Reserva desejada</span><strong id="finalCalcReserva">R$ 0,00</strong><em>Gastos semanais x semanas de reserva</em></div>
+              <div class="kpi"><span>Caixa disponivel</span><strong id="finalCalcCaixa">R$ 0,00</strong><em>Deduzido do colchao</em></div>
+              <div class="kpi"><span>Falta para contas + reserva</span><strong id="finalCalcLiquido">R$ 0,00</strong><em>Minimo para nao mexer na reserva</em></div>
+              <div class="kpi featured"><span>Colchao recomendado</span><strong id="finalCalcColchao">R$ 0,00</strong><em>Reserva prudente alem do minimo</em></div>
+              <div class="kpi"><span>Formula do colchao</span><strong id="finalCalcFormula">-</strong><em>Credito em espera + reserva - caixa</em></div>
+            </div>
+          </div>
+        </div>
+        <div class="grid" style="margin-top:16px">
+          <div class="card span-12">
+            <h4>Leitura mensal</h4>
+            <p class="hint">Primeiro olhe o mes. O acumulado vem depois, pelo periodo que voce escolher.</p>
+            <div class="kpi-grid">
+              <div class="kpi featured"><span>Custo atual por mes</span><strong id="finalCustoAtualMes">R$ 0,00</strong><em>Taxas de maquininha com antecipacao</em></div>
+              <div class="kpi"><span>Custo so da antecipacao</span><strong id="finalCustoSoAntecipacao">R$ 0,00</strong><em>Quanto se elimina ao parar de antecipar no Sicoob</em></div>
+              <div class="kpi good"><span>Economia mensal ao parar</span><strong id="finalEconomiaPararMes">R$ 0,00</strong><em>Melhor cenario sem antecipacao vs atual</em></div>
+              <div class="kpi"><span>PRONAMPE medio por mes</span><strong id="finalPronampeMedioMes">R$ 0,00</strong><em>Media do total pago no prazo</em></div>
+              <div class="kpi"><span>Juros na carencia</span><strong id="finalJurosCarenciaMes">R$ 0,00</strong><em>Pagamento mensal antes da parcela cheia</em></div>
+              <div class="kpi"><span>Parcela apos carencia</span><strong id="finalParcelaCheiaMes">R$ 0,00</strong><em>Pagamento mensal na amortizacao</em></div>
+              <div class="kpi" id="finalImpactoMedioCard"><span>Impacto medio mensal</span><strong id="finalImpactoMedioMes">R$ 0,00</strong><em>Economia - PRONAMPE medio</em></div>
+              <div class="kpi good"><span>Depois que quitar</span><strong id="finalDepoisDividaMes">R$ 0,00</strong><em>Ganho mensal recorrente</em></div>
+            </div>
+          </div>
+        </div>
+        <div class="grid" style="margin-top:16px">
+          <div class="card span-12">
+            <h4>Simulador por periodo</h4>
+            <p class="hint">Mude o periodo para ver caixa e economia acumulada. O valor do PRONAMPE entra como pagamento somente nos meses em que existe parcela/juros.</p>
+            <div class="form-grid" style="margin-bottom:14px">
+              <div><label class="input-label" for="periodoAnaliseMeses">Periodo de analise <small>meses</small></label><input id="periodoAnaliseMeses" type="number" value="48" min="1" step="1"></div>
+            </div>
+            <div class="kpi-grid">
+              <div class="kpi"><span>Custo atual no periodo</span><strong id="finalCustoAtualPrazo">R$ 0,00</strong><em>Continuar antecipando como hoje</em></div>
+              <div class="kpi"><span>Economia operacional no periodo</span><strong id="finalEconomiaBrutaPrazo">R$ 0,00</strong><em>Ao parar de antecipar</em></div>
+              <div class="kpi"><span>Pagamentos PRONAMPE no periodo</span><strong id="finalPagamentosPronampePeriodo">R$ 0,00</strong><em>Juros + amortizacao pagos no periodo</em></div>
+              <div class="kpi"><span>Juros PRONAMPE no periodo</span><strong id="finalCustoPronampe">R$ 0,00</strong><em>Parte financeira estimada</em></div>
+              <div class="kpi" id="finalSaldoPrazoCard"><span>Saldo de caixa no periodo</span><strong id="finalSaldoPrazo">R$ 0,00</strong><em>Economia - pagamentos PRONAMPE</em></div>
+              <div class="kpi"><span>Meses sem divida no periodo</span><strong id="finalMesesSemDivida">0</strong><em>Meses apos quitar dentro do periodo</em></div>
+              <div class="kpi"><span>Ganho apos quitar no periodo</span><strong id="finalGanhoPosQuitacaoPeriodo">R$ 0,00</strong><em>Economia dos meses sem parcela</em></div>
+              <div class="kpi"><span>Prazo ate liberar caixa</span><strong id="finalPrazoCredito">0 meses</strong><em>Depois disso fica so a economia operacional</em></div>
+            </div>
+          </div>
+        </div>
+        <div class="grid" style="margin-top:16px"><div class="card span-12"><h4>Fases da decisao</h4><div class="table-wrap"><table><thead><tr><th>Fase</th><th>Meses</th><th>Economia mensal</th><th>Pagamento credito</th><th>Impacto mensal</th><th>Leitura</th></tr></thead><tbody id="finalPhaseBody"></tbody></table></div></div></div>
+        <div class="grid" style="margin-top:16px"><div class="card span-12"><h4>Cenarios finais</h4><div class="table-wrap"><table><thead><tr><th>Cenario</th><th>Custo mensal</th><th>Economia mensal</th><th>Parcela/juros</th><th>Impacto mensal</th><th>Leitura</th></tr></thead><tbody id="finalScenarioBody"></tbody></table></div></div></div>
+        <div class="step-footer"><button class="btn secondary" type="button" data-go="pronampe">Voltar</button><button class="btn" type="button" data-go="entrada">Recomecar</button></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var semanasMes = 4.33;
+      var diasSemana = 7;
+      var charts = {};
+      var state = { dados: null, cenarios: [], fluxo: null, capitalNecessario: 0, capitalDetalhe: null, melhorGeral: null, pronampe: null };
+
+      var taxas = {
+        sicoob: {
+          debitoComAnt: 0.012,
+          debitoSemAnt: 0.012,
+          creditoComAnt: 0.035,
+          creditoSemAnt: 0.019
+        },
+        santander: {
+          outras: {
+            debitoComAnt: 0.0075,
+            debitoSemAnt: 0.0086,
+            creditoComAnt: 0.0279,
+            creditoSemAnt: 0.0198
+          },
+          elo: {
+            debitoComAnt: 0.0135,
+            debitoSemAnt: 0.0166,
+            creditoComAnt: 0.0339,
+            creditoSemAnt: 0.0278
+          }
+        }
+      };
+
+      var pages = {
+        entrada: ["Dados de venda", "Informe o faturamento e o mix de pagamento da churrascaria."],
+        bandeiras: ["Cenarios de bandeira", "Escolha como tratar Elo e outras bandeiras."],
+        taxas: ["Taxas cadastradas", "Confira as taxas usadas no calculo."],
+        custos: ["Gastos e necessidade de caixa", "Informe gastos, prazos e caixa disponivel."],
+        pronampe: ["PRONAMPE", "Informe valor, juros, carencia e prazo do credito."],
+        fluxo: ["Fluxo de caixa semanal", "Projete o caixa semana a semana."],
+        resultado: ["Resultado operacional", "Compare cenarios e filtre resultados."],
+        conclusao: ["Conclusao final", "Veja a recomendacao final."]
+      };
+
+      function el(id) { return document.getElementById(id); }
+      function num(id) {
+        var node = el(id);
+        if (!node) return 0;
+        return Number(String(node.value).replace(",", ".")) || 0;
+      }
+      function setText(id, value) {
+        var node = el(id);
+        if (node) node.textContent = value;
+      }
+      function setHTML(id, value) {
+        var node = el(id);
+        if (node) node.innerHTML = value;
+      }
+      function money(value) {
+        return (Number(value) || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+      }
+      function percent(value) {
+        return ((Number(value) || 0) * 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "%";
+      }
+      function radioValue(name) {
+        var node = document.querySelector('input[name="' + name + '"]:checked');
+        return node ? node.value : "";
+      }
+      function safeClass(id, value) {
+        var node = el(id);
+        if (node) node.className = value;
+      }
+
+      function getDadosVenda() {
+        var faturamento = num("faturamento");
+        var mix = {
+          dinheiro: num("dinheiro") / 100,
+          pix: num("pix") / 100,
+          debito: num("debito") / 100,
+          credito: num("credito") / 100
+        };
+        return {
+          faturamento: faturamento,
+          mix: mix,
+          somaMix: mix.dinheiro + mix.pix + mix.debito + mix.credito,
+          valores: {
+            dinheiro: faturamento * mix.dinheiro,
+            pix: faturamento * mix.pix,
+            debito: faturamento * mix.debito,
+            credito: faturamento * mix.credito
+          }
+        };
+      }
+
+      function getTaxaSantander(tipo) {
+        var o = taxas.santander.outras;
+        var e = taxas.santander.elo;
+        if (tipo === "outras") {
+          return { label: "So outras", debitoComAnt: o.debitoComAnt, debitoSemAnt: o.debitoSemAnt, creditoComAnt: o.creditoComAnt, creditoSemAnt: o.creditoSemAnt };
+        }
+        if (tipo === "elo") {
+          return { label: "So Elo", debitoComAnt: e.debitoComAnt, debitoSemAnt: e.debitoSemAnt, creditoComAnt: e.creditoComAnt, creditoSemAnt: e.creditoSemAnt };
+        }
+        if (tipo === "manual") {
+          var elo = Math.min(Math.max(num("eloManual") / 100, 0), 1);
+          var outras = 1 - elo;
+          return {
+            label: "Elo real " + (elo * 100).toLocaleString("pt-BR", { maximumFractionDigits: 2 }) + "%",
+            debitoComAnt: o.debitoComAnt * outras + e.debitoComAnt * elo,
+            debitoSemAnt: o.debitoSemAnt * outras + e.debitoSemAnt * elo,
+            creditoComAnt: o.creditoComAnt * outras + e.creditoComAnt * elo,
+            creditoSemAnt: o.creditoSemAnt * outras + e.creditoSemAnt * elo
+          };
+        }
+        return {
+          label: "Media",
+          debitoComAnt: (o.debitoComAnt + e.debitoComAnt) / 2,
+          debitoSemAnt: (o.debitoSemAnt + e.debitoSemAnt) / 2,
+          creditoComAnt: (o.creditoComAnt + e.creditoComAnt) / 2,
+          creditoSemAnt: (o.creditoSemAnt + e.creditoSemAnt) / 2
+        };
+      }
+
+      function custo(dados, debitoTaxa, creditoTaxa) {
+        return dados.valores.debito * debitoTaxa + dados.valores.credito * creditoTaxa;
+      }
+
+      function getCenarios(dados) {
+        var base = custo(dados, taxas.sicoob.debitoComAnt, taxas.sicoob.creditoComAnt);
+        var rows = [
+          {
+            banco: "Sicoob",
+            ant: "com",
+            bandeira: "Todas",
+            nome: "Sicoob com antecipacao",
+            custo: base,
+            obs: "Cenario base atual"
+          },
+          {
+            banco: "Sicoob",
+            ant: "sem",
+            bandeira: "Todas",
+            nome: "Sicoob sem antecipacao",
+            custo: custo(dados, taxas.sicoob.debitoSemAnt, taxas.sicoob.creditoSemAnt),
+            obs: "Mesma maquininha, sem antecipar credito"
+          }
+        ];
+
+        var modo = radioValue("modoBandeira") || "todos";
+        var tipos = modo === "todos" ? ["outras", "media", "elo"] : [modo];
+        tipos.forEach(function (tipo) {
+          var tx = getTaxaSantander(tipo);
+          rows.push({
+            banco: "Santander",
+            ant: "com",
+            bandeira: tx.label,
+            nome: "Santander com antecipacao - " + tx.label,
+            custo: custo(dados, tx.debitoComAnt, tx.creditoComAnt),
+            obs: "Troca mantendo antecipacao"
+          });
+          rows.push({
+            banco: "Santander",
+            ant: "sem",
+            bandeira: tx.label,
+            nome: "Santander sem antecipacao - " + tx.label,
+            custo: custo(dados, tx.debitoSemAnt, tx.creditoSemAnt),
+            obs: "Troca sem antecipar recebiveis"
+          });
+        });
+
+        rows.forEach(function (row) {
+          row.economiaMes = base - row.custo;
+          row.economiaAno = row.economiaMes * 12;
+          row.custoSobreFaturamento = dados.faturamento ? row.custo / dados.faturamento : 0;
+        });
+        return rows;
+      }
+
+      function best(rows) {
+        if (!rows.length) return null;
+        return rows.reduce(function (acc, row) { return row.custo < acc.custo ? row : acc; }, rows[0]);
+      }
+
+      function getFiltros(rows) {
+        var banco = el("filtroBanco") ? el("filtroBanco").value : "todos";
+        var ant = el("filtroAnt") ? el("filtroAnt").value : "todos";
+        var bandeira = el("filtroBandeira") ? el("filtroBandeira").value : "todos";
+        return rows.filter(function (row) {
+          return (banco === "todos" || row.banco === banco) &&
+            (ant === "todos" || row.ant === ant) &&
+            (bandeira === "todos" || row.bandeira.indexOf(bandeira) >= 0);
+        });
+      }
+
+      function getCaixa() {
+        var gastoSemanal = num("gastoSemanal");
+        var extra = num("gastoMensalExtra");
+        return {
+          gastoSemanal: gastoSemanal,
+          gastoMensalExtra: extra,
+          semanasReserva: num("semanasReserva"),
+          diasTransicao: num("diasTransicao"),
+          caixaDisponivel: num("caixaDisponivel"),
+          gastoMensal: gastoSemanal * semanasMes + extra,
+          reservaDesejada: gastoSemanal * num("semanasReserva")
+        };
+      }
+
+      function entradaComAntecipacao(dados, semana) {
+        var imediato = (dados.valores.dinheiro + dados.valores.pix) / semanasMes;
+        var cartao = semana * diasSemana >= num("prazoAnt") ? (dados.valores.debito + dados.valores.credito) / semanasMes : 0;
+        return imediato + cartao;
+      }
+
+      function entradaSemAntecipacao(dados, semana) {
+        var base = (dados.valores.dinheiro + dados.valores.pix) / semanasMes;
+        var debito = semana * diasSemana >= num("prazoDebito") ? dados.valores.debito / semanasMes : 0;
+        var credito = semana * diasSemana >= num("prazoCredito") ? dados.valores.credito / semanasMes : 0;
+        return base + debito + credito;
+      }
+
+      function parcelaPrice(valor, taxaMensal, meses) {
+        if (!valor || !meses) return 0;
+        if (!taxaMensal) return valor / meses;
+        var fator = Math.pow(1 + taxaMensal, meses);
+        return valor * taxaMensal * fator / (fator - 1);
+      }
+
+      function getPronampe() {
+        var valor = num("valorPronampe");
+        var taxaAnual = num("taxaJurosAnual") / 100;
+        var taxaMensal = taxaAnual > 0 ? Math.pow(1 + taxaAnual, 1 / 12) - 1 : 0;
+        var prazo = Math.max(0, Math.round(num("prazoPronampe")));
+        var carencia = Math.max(0, Math.min(Math.round(num("carenciaPronampe")), prazo));
+        var mesesAmortizacao = Math.max(0, prazo - carencia);
+        var parcelaManual = num("parcelaPronampe");
+        var parcelaCalculada = parcelaPrice(valor, taxaMensal, mesesAmortizacao);
+        var parcelaBase = parcelaManual > 0 ? parcelaManual : parcelaCalculada;
+        var saldo = valor;
+        var totalPago = 0;
+        var totalJuros = 0;
+        var cronograma = [];
+
+        for (var mes = 1; mes <= prazo; mes += 1) {
+          var saldoInicial = saldo;
+          var juros = saldoInicial * taxaMensal;
+          var amortizacao = 0;
+          var pagamento = 0;
+          var tipo = mes <= carencia ? "Carencia: juros" : "Amortizacao";
+
+          if (mes <= carencia) {
+            pagamento = juros;
+          } else {
+            pagamento = parcelaBase;
+            amortizacao = Math.max(0, Math.min(saldoInicial, pagamento - juros));
+            if (mes === prazo && saldoInicial > amortizacao) {
+              amortizacao = saldoInicial;
+              pagamento = juros + amortizacao;
+            }
+          }
+
+          saldo = Math.max(0, saldoInicial - amortizacao);
+          totalPago += pagamento;
+          totalJuros += juros;
+          cronograma.push({ mes: mes, tipo: tipo, saldoInicial: saldoInicial, juros: juros, amortizacao: amortizacao, pagamento: pagamento, saldoFinal: saldo });
+        }
+
+        return {
+          valor: valor,
+          taxaAnual: taxaAnual,
+          taxaMensal: taxaMensal,
+          prazo: prazo,
+          carencia: carencia,
+          mesesAmortizacao: mesesAmortizacao,
+          parcelaManual: parcelaManual,
+          parcelaCalculada: parcelaCalculada,
+          parcelaBase: parcelaBase,
+          jurosCarencia: valor * taxaMensal,
+          totalPago: totalPago,
+          jurosEstimados: Math.max(0, totalPago - valor),
+          totalJuros: totalJuros,
+          saldoFinal: saldo,
+          cronograma: cronograma
+        };
+      }
+
+      function getFluxo(dados) {
+        var cx = getCaixa();
+        var semanas = Math.max(4, Math.min(16, Math.round(num("semanasFluxo") || 8)));
+        var caixaCom = cx.caixaDisponivel;
+        var caixaSem = cx.caixaDisponivel;
+        var pronampe = getPronampe();
+        var caixaPronampe = cx.caixaDisponivel + pronampe.valor;
+        var menorSem = null;
+        var linhas = [];
+
+        for (var semana = 1; semana <= semanas; semana += 1) {
+          var entradasCom = entradaComAntecipacao(dados, semana);
+          var entradasSem = entradaSemAntecipacao(dados, semana);
+          var gastos = cx.gastoSemanal + cx.gastoMensalExtra / semanasMes;
+          var mesDivida = Math.max(1, Math.ceil(semana / semanasMes));
+          var servicoDivida = pronampe.cronograma[mesDivida - 1] ? pronampe.cronograma[mesDivida - 1].pagamento / semanasMes : 0;
+          var resultadoCom = entradasCom - gastos;
+          var resultadoSem = entradasSem - gastos;
+          var resultadoPronampe = entradasSem - gastos - servicoDivida;
+
+          caixaCom += resultadoCom;
+          caixaSem += resultadoSem;
+          caixaPronampe += resultadoPronampe;
+          menorSem = menorSem === null ? caixaSem : Math.min(menorSem, caixaSem);
+
+          linhas.push({ semana: semana, entradasCom: entradasCom, entradasSem: entradasSem, gastos: gastos, servicoDivida: servicoDivida, resultadoCom: resultadoCom, resultadoSem: resultadoSem, resultadoPronampe: resultadoPronampe, caixaCom: caixaCom, caixaSem: caixaSem, caixaPronampe: caixaPronampe });
+        }
+
+        var cobreCom = null;
+        var cobreSem = null;
+        var resultadoEstavelCom = 0;
+        var resultadoEstavelSem = 0;
+        linhas.forEach(function (linha) {
+          if (cobreCom === null && linha.resultadoCom >= 0) cobreCom = linha.semana;
+          if (cobreSem === null && linha.resultadoSem >= 0) cobreSem = linha.semana;
+          resultadoEstavelCom = linha.resultadoCom;
+          resultadoEstavelSem = linha.resultadoSem;
+        });
+
+        return {
+          linhas: linhas,
+          menorSem: menorSem === null ? 0 : menorSem,
+          capitalFluxo: menorSem !== null && menorSem < 0 ? Math.abs(menorSem) : 0,
+          cobreCom: cobreCom,
+          cobreSem: cobreSem,
+          resultadoEstavelCom: resultadoEstavelCom,
+          resultadoEstavelSem: resultadoEstavelSem,
+          finalSem: linhas.length ? linhas[linhas.length - 1].caixaSem : 0,
+          finalPronampe: linhas.length ? linhas[linhas.length - 1].caixaPronampe : 0
+        };
+      }
+
+      function getCapitalDetalhado(dados) {
+        var cx = getCaixa();
+        var fluxo = getFluxo(dados);
+        var fator = cx.diasTransicao / 30;
+        var entradasTransicao = (dados.valores.dinheiro + dados.valores.pix) * fator;
+        if (num("prazoDebito") <= cx.diasTransicao) entradasTransicao += dados.valores.debito * fator;
+        var gastosTransicao = cx.gastoMensal * fator;
+        var totalDisponivelTransicao = cx.caixaDisponivel + entradasTransicao;
+        var saldoAntesReserva = totalDisponivelTransicao - gastosTransicao;
+        var saldoComReserva = saldoAntesReserva - cx.reservaDesejada;
+        var minimoPagarContas = Math.max(0, -saldoAntesReserva, fluxo.capitalFluxo);
+        var capitalRegra = Math.max(0, gastosTransicao + cx.reservaDesejada - entradasTransicao - cx.caixaDisponivel);
+        var minimoComReserva = Math.max(0, -saldoComReserva, fluxo.capitalFluxo);
+        var capitalLiquido = Math.max(capitalRegra, minimoComReserva);
+        var diasCreditoRepresado = Math.max(0, Math.min(cx.diasTransicao, num("prazoCredito")));
+        var creditoTransicao = dados.valores.credito * (diasCreditoRepresado / 30);
+        var creditoEmEspera = Math.max(0, dados.valores.credito * fator - (num("prazoCredito") < cx.diasTransicao ? dados.valores.credito * fator : 0));
+        var capitalPrudente = Math.max(capitalLiquido, creditoTransicao + cx.reservaDesejada - cx.caixaDisponivel);
+        var criterio = el("criterioCapital") ? el("criterioCapital").value : "prudente";
+        return {
+          capitalRegra: capitalRegra,
+          capitalFluxo: fluxo.capitalFluxo,
+          capitalLiquido: capitalLiquido,
+          entradasTransicao: entradasTransicao,
+          gastosTransicao: gastosTransicao,
+          totalDisponivelTransicao: totalDisponivelTransicao,
+          saldoAntesReserva: saldoAntesReserva,
+          saldoComReserva: saldoComReserva,
+          minimoPagarContas: minimoPagarContas,
+          minimoComReserva: minimoComReserva,
+          creditoTransicao: creditoTransicao,
+          creditoEmEspera: creditoEmEspera,
+          capitalPrudente: capitalPrudente,
+          capitalAlvo: criterio === "liquido" ? capitalLiquido : capitalPrudente,
+          criterio: criterio
+        };
+      }
+
+      function descreveSaldo(valor) {
+        return valor >= 0 ? "sobra de " + money(valor) : "falta de " + money(Math.abs(valor));
+      }
+
+      function getCapitalNecessario(dados) {
+        return getCapitalDetalhado(dados).capitalAlvo;
+      }
+
+      function renderMix(dados) {
+        setText("valorDinheiro", money(dados.valores.dinheiro));
+        setText("valorPix", money(dados.valores.pix));
+        setText("valorDebito", money(dados.valores.debito));
+        setText("valorCredito", money(dados.valores.credito));
+        var alert = el("mixAlert");
+        var soma = dados.somaMix * 100;
+        if (!alert) return;
+        if (Math.abs(soma - 100) > 0.01) {
+          alert.classList.add("show");
+          alert.textContent = "Atencao: o mix informado soma " + soma.toLocaleString("pt-BR", { maximumFractionDigits: 2 }) + "%. Ajuste para fechar em 100%.";
+        } else {
+          alert.classList.remove("show");
+          alert.textContent = "";
+        }
+      }
+
+      function renderCaixa(dados, cenarios) {
+        var cx = getCaixa();
+        var capital = state.capitalNecessario;
+        var detalhe = state.capitalDetalhe || getCapitalDetalhado(dados);
+        var melhor = state.melhorGeral || best(cenarios);
+        var imediatas = dados.valores.dinheiro + dados.valores.pix + (num("prazoDebito") <= 2 ? dados.valores.debito : 0);
+
+        setText("gastoMensalEstimado", money(cx.gastoMensal));
+        setText("entradasImediatasMes", money(imediatas));
+        setText("reservaDesejada", money(cx.reservaDesejada));
+        setText("creditoTransicao", money(detalhe.creditoTransicao));
+        setText("capitalLiquido", money(detalhe.capitalLiquido));
+        setText("capitalNecessario", money(capital));
+        safeClass("capitalCard", capital <= 0 ? "kpi good" : "kpi bad");
+        setText("ponteCaixaHoje", money(cx.caixaDisponivel));
+        setText("ponteEntradas", money(detalhe.entradasTransicao));
+        setText("ponteDisponivel", money(detalhe.totalDisponivelTransicao));
+        setText("ponteGastos", money(detalhe.gastosTransicao));
+        setText("ponteSaldoAntesReserva", money(detalhe.saldoAntesReserva));
+        setText("ponteReserva", money(cx.reservaDesejada));
+        setText("ponteSaldoComReserva", money(detalhe.saldoComReserva));
+        setText("ponteCreditoEspera", money(detalhe.creditoEmEspera));
+        safeClass("ponteSaldoCard", "kpi " + (detalhe.saldoAntesReserva >= 0 ? "good" : "bad"));
+        safeClass("ponteSaldoReservaCard", "kpi " + (detalhe.saldoComReserva >= 0 ? "good" : "bad"));
+
+        var box = el("caixaBox");
+        var text = el("caixaDiagnostico");
+        if (box && text) {
+          box.className = "diagnostic span-12 " + (capital <= 0 ? "success" : "warning");
+          if (capital <= 0) {
+            text.textContent = "Pelos dados informados, o caixa e as entradas imediatas cobrem a transicao sem antecipacao.";
+          } else {
+            text.textContent = "Regua 1 - pagar contas: no periodo, voce teria " + money(detalhe.totalDisponivelTransicao) + " disponiveis contra " + money(detalhe.gastosTransicao) + " de gastos, ou seja, " + descreveSaldo(detalhe.saldoAntesReserva) + ". Regua 2 - pagar contas e manter reserva: separando " + money(cx.reservaDesejada) + " de reserva, fica " + descreveSaldo(detalhe.saldoComReserva) + ". Regua 3 - colchao recomendado: alem da reserva, considera o credito em espera/represado.";
+          }
+        }
+      }
+
+      function renderFluxo(dados) {
+        var fluxo = getFluxo(dados);
+        var detalhe = state.capitalDetalhe || getCapitalDetalhado(dados);
+        state.fluxo = fluxo;
+
+        setText("menorCaixaSem", money(fluxo.menorSem));
+        setText("capitalFluxo", money(fluxo.capitalFluxo));
+        setText("fluxoCreditoTransicao", money(detalhe.creditoTransicao));
+        setText("fluxoCapitalAlvo", money(detalhe.capitalAlvo));
+        setText("semanaCobreCom", fluxo.cobreCom ? "Semana " + fluxo.cobreCom : "Nao cobre");
+        setText("semanaCobreSem", fluxo.cobreSem ? "Semana " + fluxo.cobreSem : "Nao cobre");
+        setText("resultadoSemanalCom", money(fluxo.resultadoEstavelCom) + " por semana");
+        setText("resultadoSemanalSem", money(fluxo.resultadoEstavelSem) + " por semana");
+        setText("caixaFinalSem", money(fluxo.finalSem));
+        setText("caixaFinalPronampe", money(fluxo.finalPronampe));
+
+        var leitura = el("fluxoLeitura");
+        var leituraBox = el("fluxoLeituraBox");
+        if (leitura && leituraBox) {
+          leituraBox.className = "diagnostic span-12 " + (fluxo.cobreSem ? "success" : "warning");
+          var textoCom = fluxo.cobreCom ? "Com antecipacao, as entradas cobrem os gastos a partir da semana " + fluxo.cobreCom + "." : "Com antecipacao, as entradas ainda nao cobrem os gastos nas semanas projetadas.";
+          var textoSem = fluxo.cobreSem ? "Sem antecipacao, as entradas cobrem os gastos a partir da semana " + fluxo.cobreSem + "." : "Sem antecipacao, as entradas ainda nao cobrem os gastos nas semanas projetadas.";
+          leitura.textContent = textoCom + " " + textoSem + " Aqui a regua e so pagar contas semana a semana. Separado disso existe a reserva desejada e o credito em espera de " + money(detalhe.creditoTransicao) + ", que formam o colchao recomendado de " + money(detalhe.capitalAlvo) + ".";
+        }
+
+        var tbody = el("fluxoBody");
+        if (tbody) {
+          tbody.innerHTML = "";
+          fluxo.linhas.forEach(function (linha) {
+            var tr = document.createElement("tr");
+            var leituraLinha = linha.resultadoSem >= 0 ? "Sem antecipacao cobre gastos" : "Sem antecipacao nao cobre gastos";
+            tr.innerHTML =
+              "<td>Semana " + linha.semana + "</td>" +
+              "<td>" + money(linha.entradasCom) + "</td>" +
+              "<td>" + money(linha.entradasSem) + "</td>" +
+              "<td>" + money(linha.gastos) + "</td>" +
+              '<td class="' + (linha.resultadoCom >= 0 ? "positive" : "negative") + '">' + money(linha.resultadoCom) + "</td>" +
+              '<td class="' + (linha.resultadoSem >= 0 ? "positive" : "negative") + '">' + money(linha.resultadoSem) + "</td>" +
+              "<td>" + money(linha.servicoDivida) + "</td>" +
+              "<td>" + money(linha.caixaCom) + "</td>" +
+              '<td class="' + (linha.caixaSem >= 0 ? "positive" : "negative") + '">' + money(linha.caixaSem) + "</td>" +
+              '<td class="' + (linha.caixaPronampe >= 0 ? "positive" : "negative") + '">' + money(linha.caixaPronampe) + "</td>" +
+              "<td>" + leituraLinha + "</td>";
+            tbody.appendChild(tr);
+          });
+        }
+      }
+
+      function renderResultado(cenarios) {
+        var filtrados = getFiltros(cenarios);
+        if (!filtrados.length) filtrados = cenarios.slice();
+        var melhorFiltrado = best(filtrados);
+        var melhorGeral = state.melhorGeral || best(cenarios);
+        var atual = cenarios[0];
+
+        setText("kpiAtual", money(atual.custo));
+        setText("kpiMelhor", melhorFiltrado ? money(melhorFiltrado.custo) : "R$ 0,00");
+        setText("kpiMelhorNome", melhorFiltrado ? melhorFiltrado.nome : "-");
+        setText("kpiEconomiaMes", melhorFiltrado ? money(melhorFiltrado.economiaMes) : "R$ 0,00");
+        setText("kpiEconomiaAno", melhorFiltrado ? money(melhorFiltrado.economiaAno) : "R$ 0,00");
+        setText("sidebarEconomia", melhorGeral ? money(melhorGeral.economiaMes) : "R$ 0,00");
+        setText("diagnostico", melhorGeral ? "O melhor cenario operacional geral e \"" + melhorGeral.nome + "\", com economia mensal maxima de " + money(melhorGeral.economiaMes) + ". Para caixa, veja separadamente: minimo para pagar contas, reserva desejada e colchao recomendado de " + money(state.capitalNecessario) + "." : "Sem cenarios para comparar.");
+
+        var tbody = el("scenarioBody");
+        if (tbody) {
+          tbody.innerHTML = "";
+          var melhorCusto = melhorFiltrado ? melhorFiltrado.custo : 0;
+          filtrados.forEach(function (row) {
+            var tr = document.createElement("tr");
+            if (Math.abs(row.custo - melhorCusto) < 0.01) tr.className = "best-row";
+            tr.innerHTML =
+              "<td>" + row.nome + "</td>" +
+              "<td>" + money(row.custo) + "</td>" +
+              '<td class="' + (row.economiaMes >= 0 ? "positive" : "negative") + '">' + money(row.economiaMes) + "</td>" +
+              '<td class="' + (row.economiaAno >= 0 ? "positive" : "negative") + '">' + money(row.economiaAno) + "</td>" +
+              "<td>" + percent(row.custoSobreFaturamento) + "</td>" +
+              "<td>" + row.obs + "</td>";
+            tbody.appendChild(tr);
+          });
+        }
+      }
+
+      function renderPronampe() {
+        var pronampe = getPronampe();
+        state.pronampe = pronampe;
+        var valor = pronampe.valor;
+        var prazo = pronampe.prazo;
+        var total = pronampe.totalPago;
+        var juros = pronampe.jurosEstimados;
+        var melhor = state.melhorGeral;
+        var economia = melhor ? melhor.economiaMes : 0;
+        var capital = state.capitalNecessario;
+        var detalhe = state.capitalDetalhe || getCapitalDetalhado(state.dados || getDadosVenda());
+        var parcelaComparacao = pronampe.parcelaBase;
+
+        setText("pronampeMinimoContas", money(detalhe.minimoPagarContas));
+        setText("pronampeMinimoReserva", money(detalhe.minimoComReserva));
+        setText("pronampeColchao", money(detalhe.capitalAlvo));
+        setText("pronampeReferenciaTexto",
+          "Para apenas nao faltar caixa, a referencia hoje e " + money(detalhe.minimoPagarContas) + ". Para manter a reserva desejada, a referencia sobe para " + money(detalhe.minimoComReserva) + ". O colchao recomendado fica em " + money(detalhe.capitalAlvo) + " porque considera tambem o credito que demora a cair quando para de antecipar."
+        );
+
+        if (valor || prazo || num("parcelaPronampe")) {
+          setHTML("pronampeResumo",
+            "<strong>Valor informado:</strong> " + money(valor) + "<br>" +
+            "<strong>Minimo para pagar contas:</strong> " + money(detalhe.minimoPagarContas) + "<br>" +
+            "<strong>Contas + reserva desejada:</strong> " + money(detalhe.minimoComReserva) + "<br>" +
+            "<strong>Colchao recomendado:</strong> " + money(capital) + "<br>" +
+            "<strong>Taxa:</strong> " + (pronampe.taxaAnual * 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "% a.a.<br>" +
+            "<strong>Carencia:</strong> " + pronampe.carencia + " meses pagando so juros de " + money(pronampe.jurosCarencia) + "<br>" +
+            "<strong>Parcela estimada apos carencia:</strong> " + money(parcelaComparacao) + (pronampe.parcelaManual > 0 ? " (manual)" : " (Price)") + "<br>" +
+            "<strong>Prazo:</strong> " + prazo + " meses<br>" +
+            "<strong>Total pago estimado:</strong> " + money(total) + "<br>" +
+            "<strong>Juros/encargos estimados:</strong> " + money(juros)
+          );
+        } else {
+          setHTML("pronampeResumo", "Aguardando dados do PRONAMPE.");
+        }
+
+        var box = el("pronampeBox");
+        if (box) box.className = "diagnostic span-7 " + (valor && valor >= capital ? "success" : valor ? "warning" : "");
+        if (!valor) {
+          setText("diagnosticoPronampe", "Preencha o valor do PRONAMPE manualmente ou use um dos botoes acima. O valor minimo para nao faltar caixa pode ser bem menor que o colchao recomendado; isso nao e erro, sao perguntas diferentes.");
+        } else if (valor < detalhe.minimoPagarContas) {
+          setText("diagnosticoPronampe", "O PRONAMPE informado ainda nao cobre nem a regua minima para nao faltar caixa. Para parar de antecipar com esse valor, seria preciso caixa proprio adicional ou reduzir gastos.");
+        } else if (valor < detalhe.minimoComReserva) {
+          setText("diagnosticoPronampe", "O PRONAMPE informado cobre a regua minima de contas, mas nao preserva toda a reserva desejada. A empresa pode atravessar, mas com menos seguranca.");
+        } else if (valor >= capital) {
+          setText("diagnosticoPronampe", "O PRONAMPE informado cobre o colchao recomendado. Durante a carencia, o pagamento estimado e so juros de " + money(pronampe.jurosCarencia) + " por mes. Depois, a parcela estimada fica em " + money(parcelaComparacao) + ", contra economia operacional de " + money(economia) + ".");
+        } else {
+          setText("diagnosticoPronampe", "O PRONAMPE informado cobre contas + reserva, mas nao todo o colchao recomendado. Isso pode ser aceitavel se a decisao for usar uma margem de seguranca menor.");
+        }
+
+        var tbody = el("cronogramaPronampeBody");
+        if (tbody) {
+          tbody.innerHTML = "";
+          pronampe.cronograma.forEach(function (linha) {
+            var tr = document.createElement("tr");
+            tr.innerHTML =
+              "<td>Mes " + linha.mes + "</td>" +
+              "<td>" + linha.tipo + "</td>" +
+              "<td>" + money(linha.saldoInicial) + "</td>" +
+              "<td>" + money(linha.juros) + "</td>" +
+              "<td>" + money(linha.amortizacao) + "</td>" +
+              "<td>" + money(linha.pagamento) + "</td>" +
+              "<td>" + money(linha.saldoFinal) + "</td>";
+            tbody.appendChild(tr);
+          });
+        }
+      }
+
+      function renderConclusao(cenarios) {
+        var melhor = state.melhorGeral || best(cenarios);
+        var detalhe = state.capitalDetalhe || getCapitalDetalhado(state.dados || getDadosVenda());
+        var fluxo = state.fluxo || getFluxo(state.dados || getDadosVenda());
+        var colchao = state.capitalNecessario;
+        var capitalDuro = detalhe.capitalFluxo;
+        var pronampe = state.pronampe || getPronampe();
+        var valor = pronampe.valor;
+        var parcela = pronampe.parcelaBase;
+        var prazo = pronampe.prazo;
+        var total = pronampe.totalPago;
+        var juros = pronampe.jurosEstimados;
+        var atual = cenarios[0];
+        var cenariosSem = cenarios.filter(function (row) { return row.ant === "sem"; });
+        var cenariosCom = cenarios.filter(function (row) { return row.ant === "com"; });
+        var melhorSem = best(cenariosSem) || melhor;
+        var melhorCom = best(cenariosCom) || atual;
+        var economia = melhorSem ? melhorSem.economiaMes : 0;
+        var impacto = economia - parcela;
+        var periodoInput = num("periodoAnaliseMeses");
+        var prazoComparacao = Math.max(1, Math.round(periodoInput || prazo || 12));
+        var sicoobSem = cenarios.filter(function (row) { return row.nome === "Sicoob sem antecipacao"; })[0];
+        var custoSoAntecipacao = atual && sicoobSem ? Math.max(0, atual.custo - sicoobSem.custo) : 0;
+        var custoAtualPrazo = (atual ? atual.custo : 0) * prazoComparacao;
+        var economiaBrutaPrazo = economia * prazoComparacao;
+        var pagamentosPronampePeriodo = 0;
+        var jurosPronampePeriodo = 0;
+        pronampe.cronograma.forEach(function (mes) {
+          if (mes.mes <= prazoComparacao) {
+            pagamentosPronampePeriodo += mes.pagamento;
+            jurosPronampePeriodo += mes.juros;
+          }
+        });
+        var saldoLiquidoPrazo = economiaBrutaPrazo - pagamentosPronampePeriodo;
+        var impactoCarencia = economia - pronampe.jurosCarencia;
+        var impactoAmortizacao = economia - parcela;
+        var pronampeMedioMes = prazo ? total / prazo : 0;
+        var impactoMedioMes = economia - pronampeMedioMes;
+        var mesesSemDivida = Math.max(0, prazoComparacao - prazo);
+        var ganhoPosQuitacaoPeriodo = economia * mesesSemDivida;
+        var prudenciaBase = detalhe.creditoTransicao + (detalhe.capitalPrudente - Math.max(detalhe.capitalLiquido, detalhe.creditoTransicao - getCaixa().caixaDisponivel));
+        var cx = getCaixa();
+        var colchaoPrudenteFormula = Math.max(0, detalhe.creditoTransicao + cx.reservaDesejada - cx.caixaDisponivel);
+
+        setText("finalMelhorCenario", melhorSem ? melhorSem.nome : "-");
+        setText("finalMelhorCusto", melhorSem ? money(melhorSem.custo) : "R$ 0,00");
+        setText("finalCapitalNecessario", money(colchao));
+        setText("finalParcela", money(parcela));
+        setText("finalImpacto", parcela ? money(impacto) : "R$ 0,00");
+        setText("finalEconomiaMes", money(economia));
+        setText("finalEconomiaAno", money(economia * 12));
+        setText("finalTotalPago", money(total));
+        setText("finalJuros", money(juros));
+        safeClass("finalImpactoCard", parcela ? "kpi " + (impacto >= 0 ? "good" : "bad") : "kpi");
+        setText("finalCustoAtualMes", atual ? money(atual.custo) : "R$ 0,00");
+        setText("finalCustoSoAntecipacao", money(custoSoAntecipacao));
+        setText("finalEconomiaPararMes", money(economia));
+        setText("finalPronampeMedioMes", money(pronampeMedioMes));
+        setText("finalJurosCarenciaMes", money(pronampe.jurosCarencia));
+        setText("finalParcelaCheiaMes", money(parcela));
+        setText("finalImpactoMedioMes", money(impactoMedioMes));
+        setText("finalDepoisDividaMes", money(economia));
+        safeClass("finalImpactoMedioCard", "kpi " + (impactoMedioMes >= 0 ? "good" : "bad"));
+        setText("finalCustoAtualPrazo", money(custoAtualPrazo));
+        setText("finalEconomiaBrutaPrazo", money(economiaBrutaPrazo));
+        setText("finalPagamentosPronampePeriodo", money(pagamentosPronampePeriodo));
+        setText("finalCustoPronampe", money(jurosPronampePeriodo));
+        setText("finalSaldoPrazo", money(saldoLiquidoPrazo));
+        setText("finalMesesSemDivida", String(mesesSemDivida));
+        setText("finalGanhoPosQuitacaoPeriodo", money(ganhoPosQuitacaoPeriodo));
+        setText("finalPrazoCredito", prazo + " meses");
+        safeClass("finalSaldoPrazoCard", "kpi " + (saldoLiquidoPrazo >= 0 ? "good" : "bad"));
+        setText("finalCalcCreditoRepresado", money(detalhe.creditoTransicao));
+        setText("finalCalcReserva", money(cx.reservaDesejada));
+        setText("finalCalcCaixa", money(cx.caixaDisponivel));
+        setText("finalCalcLiquido", money(detalhe.capitalLiquido));
+        setText("finalCalcColchao", money(colchao));
+        setText("finalCalcFormula", money(colchaoPrudenteFormula));
+
+        var box = el("conclusaoBox");
+        if (box) box.className = "diagnostic span-7";
+        if (capitalDuro <= 0 && (!valor || !prazo)) {
+          if (box) box.classList.add("success");
+          setText("conclusaoTitulo", "Pode parar sem PRONAMPE pelo fluxo");
+          setText("conclusaoTexto", "Pela regua de pagar contas, o fluxo sem antecipacao nao fica negativo. A decisao do PRONAMPE passa a ser sobre reforcar reserva/colchao, nao sobre sobreviver ao mes.");
+        } else if (!valor || !prazo) {
+          setText("conclusaoTitulo", "Compare com ou sem PRONAMPE");
+          setText("conclusaoTexto", "A regua minima para pagar contas pede " + money(capitalDuro) + ". A regua com reserva e colchao pode ser maior. Informe o PRONAMPE para comparar seguranca de caixa contra parcela.");
+        } else if (valor < capitalDuro) {
+          if (box) box.classList.add("warning");
+          setText("conclusaoTitulo", "PRONAMPE nao cobre a falta minima");
+          setText("conclusaoTexto", "Pelo fluxo, a falta minima e " + money(capitalDuro) + ", mas o PRONAMPE informado e " + money(valor) + ". Nesse caso, parar de antecipar exige mais caixa ou reduzir gastos.");
+        } else if (economia >= parcela) {
+          if (box) box.classList.add("success");
+          setText("conclusaoTitulo", "Parar de antecipar tende a valer");
+          setText("conclusaoTexto", "A regua minima fica coberta e a economia mensal de " + money(economia) + " cobre a parcela/servico estimado de " + money(parcela) + ". O colchao recomendado, que inclui reserva, e " + money(colchao) + ".");
+        } else {
+          if (box) box.classList.add("warning");
+          setText("conclusaoTitulo", "Pode parar, mas o credito aperta");
+          setText("conclusaoTexto", "O PRONAMPE cobre a falta minima do fluxo, mas a parcela/servico supera a economia mensal em " + money(Math.abs(impacto)) + ". Continuar antecipando pode ser mais confortavel.");
+        }
+
+        var matrixBody = el("finalMonthlyMatrixBody");
+        if (matrixBody) {
+          matrixBody.innerHTML = "";
+          cenarios.forEach(function (row) {
+            var usaTransicao = row.ant === "sem";
+            var risco = row.ant === "com" ? "Caixa parecido com hoje; custo financeiro continua." : (capitalDuro <= 0 ? "Fluxo semanal se sustenta, mas exige disciplina para o credito represado." : "Precisa caixa minimo de " + money(capitalDuro) + " para nao negativar.");
+            var tr = document.createElement("tr");
+            if (melhorSem && row.nome === melhorSem.nome) tr.className = "best-row";
+            tr.innerHTML =
+              "<td>" + row.nome + "</td>" +
+              "<td>" + money(row.custo) + "</td>" +
+              '<td class="' + (row.economiaMes >= 0 ? "positive" : "negative") + '">' + money(row.economiaMes) + "</td>" +
+              "<td>R$ 0,00</td>" +
+              '<td class="' + (row.economiaMes >= 0 ? "positive" : "negative") + '">' + money(row.economiaMes) + "</td>" +
+              '<td class="' + (row.economiaMes >= 0 ? "positive" : "negative") + '">' + money(row.economiaMes) + "</td>" +
+              "<td>" + risco + "</td>";
+            matrixBody.appendChild(tr);
+          });
+          if (melhorSem) {
+            var trPronampe = document.createElement("tr");
+            var impactoPronampe = melhorSem.economiaMes - pronampeMedioMes;
+            trPronampe.innerHTML =
+              "<td>" + melhorSem.nome + " + PRONAMPE</td>" +
+              "<td>" + money(melhorSem.custo) + "</td>" +
+              '<td class="' + (melhorSem.economiaMes >= 0 ? "positive" : "negative") + '">' + money(melhorSem.economiaMes) + "</td>" +
+              "<td>" + money(pronampeMedioMes) + "</td>" +
+              '<td class="' + (impactoPronampe >= 0 ? "positive" : "negative") + '">' + money(impactoPronampe) + "</td>" +
+              '<td class="' + (melhorSem.economiaMes >= 0 ? "positive" : "negative") + '">' + money(melhorSem.economiaMes) + "</td>" +
+              "<td>" + (valor ? "Compra seguranca de caixa de " + money(valor) + "; comparar com colchao de " + money(colchao) + "." : "Informe o PRONAMPE para medir seguranca extra de caixa.") + "</td>";
+            matrixBody.appendChild(trPronampe);
+          }
+        }
+
+        var tbody = el("finalScenarioBody");
+        var phaseBody = el("finalPhaseBody");
+        if (phaseBody) {
+          phaseBody.innerHTML = "";
+          var fases = [
+            {
+              fase: "Continuar antecipando",
+              meses: prazoComparacao + " meses",
+              economia: 0,
+              pagamento: 0,
+              impacto: 0,
+              leitura: "Mantem funcionamento atual, mas paga " + money(custoAtualPrazo) + " de custo de maquininha/antecipacao no periodo."
+            },
+            {
+              fase: "Parar sem PRONAMPE",
+              meses: "apos transicao",
+              economia: economia,
+              pagamento: 0,
+              impacto: economia,
+              leitura: capitalDuro <= 0 ? "Fluxo semanal nao negativou na simulacao. Precisa disciplina de caixa para atravessar o credito represado." : "Exige caixa minimo de " + money(capitalDuro) + " para nao negativar."
+            },
+            {
+              fase: "PRONAMPE - carencia",
+              meses: pronampe.carencia + " meses",
+              economia: economia,
+              pagamento: pronampe.jurosCarencia,
+              impacto: impactoCarencia,
+              leitura: "Durante a carencia paga so juros. Esta fase " + (impactoCarencia >= 0 ? "ainda sobra caixa contra a economia." : "consome mais caixa que a economia mensal.")
+            },
+            {
+              fase: "PRONAMPE - amortizacao",
+              meses: pronampe.mesesAmortizacao + " meses",
+              economia: economia,
+              pagamento: parcela,
+              impacto: impactoAmortizacao,
+              leitura: "Aqui entra juros + amortizacao. Esta e a fase que mostra se a parcela aperta."
+            },
+            {
+              fase: "Depois de quitar",
+              meses: "apos mes " + prazo,
+              economia: economia,
+              pagamento: 0,
+              impacto: economia,
+              leitura: "Sem parcela, fica o ganho recorrente de parar de antecipar: " + money(economia) + " por mes."
+            }
+          ];
+          fases.forEach(function (fase) {
+            var tr = document.createElement("tr");
+            tr.innerHTML =
+              "<td>" + fase.fase + "</td>" +
+              "<td>" + fase.meses + "</td>" +
+              '<td class="' + (fase.economia >= 0 ? "positive" : "negative") + '">' + money(fase.economia) + "</td>" +
+              "<td>" + money(fase.pagamento) + "</td>" +
+              '<td class="' + (fase.impacto >= 0 ? "positive" : "negative") + '">' + money(fase.impacto) + "</td>" +
+              "<td>" + fase.leitura + "</td>";
+            phaseBody.appendChild(tr);
+          });
+        }
+
+        if (tbody) {
+          tbody.innerHTML = "";
+          var linhas = [
+            {
+              nome: "Continuar antecipando - cenario atual",
+              custo: atual ? atual.custo : 0,
+              economia: 0,
+              parcela: 0,
+              impacto: 0,
+              leitura: "Funciona como hoje. Nao precisa PRONAMPE, mas mantem o custo da antecipacao."
+            }
+          ];
+          if (melhorCom && melhorCom.nome !== (atual ? atual.nome : "")) {
+            linhas.push({
+              nome: "Trocar maquininha e continuar antecipando - " + melhorCom.nome,
+              custo: melhorCom.custo,
+              economia: melhorCom.economiaMes,
+              parcela: 0,
+              impacto: melhorCom.economiaMes,
+              leitura: "Melhora custo sem mexer no prazo de caixa."
+            });
+          }
+          if (melhorSem) {
+            linhas.push({
+              nome: "Parar de antecipar sem PRONAMPE - " + melhorSem.nome,
+              custo: melhorSem.custo,
+              economia: melhorSem.economiaMes,
+              parcela: 0,
+              impacto: melhorSem.economiaMes,
+              leitura: capitalDuro <= 0 ? "Fluxo semanal se sustenta sem credito. Exige gestao do colchao de caixa." : "Precisa caixa minimo de " + money(capitalDuro) + " para nao negativar."
+            });
+            linhas.push({
+              nome: "Parar de antecipar com PRONAMPE - " + melhorSem.nome,
+              custo: melhorSem.custo,
+              economia: melhorSem.economiaMes,
+              parcela: parcela,
+              impacto: melhorSem.economiaMes - parcela,
+              leitura: (!valor || !prazo) ? "Informe PRONAMPE para comparar." : (valor < capitalDuro ? "Nao cobre a falta minima do fluxo." : (valor < colchao ? "Cobre o fluxo minimo, mas nao todo o colchao recomendado." : ((melhorSem.economiaMes - parcela) >= 0 ? "Cobre caixa e parcela." : "Cobre caixa, mas a parcela consome a economia.")))
+            });
+          }
+
+          linhas.forEach(function (row) {
+            var tr = document.createElement("tr");
+            if (row.nome.indexOf("Parar de antecipar sem PRONAMPE") === 0 && capitalDuro <= 0) tr.className = "best-row";
+            tr.innerHTML =
+              "<td>" + row.nome + "</td>" +
+              "<td>" + money(row.custo) + "</td>" +
+              '<td class="' + (row.economia >= 0 ? "positive" : "negative") + '">' + money(row.economia) + "</td>" +
+              "<td>" + money(row.parcela) + "</td>" +
+              '<td class="' + (row.impacto >= 0 ? "positive" : "negative") + '">' + money(row.impacto) + "</td>" +
+              "<td>" + row.leitura + "</td>";
+            tbody.appendChild(tr);
+          });
+        }
+      }
+
+      function chartAvailable(fallbackId) {
+        var ok = typeof window.Chart !== "undefined";
+        var fb = el(fallbackId);
+        if (fb) fb.classList.toggle("show", !ok);
+        return ok;
+      }
+
+      function drawChart(id, fallbackId, config) {
+        if (!chartAvailable(fallbackId)) return;
+        var canvas = el(id);
+        if (!canvas) return;
+        if (charts[id]) charts[id].destroy();
+        charts[id] = new Chart(canvas, config);
+      }
+
+      function escalaComFolga(valores, passo) {
+        var maior = Math.max.apply(null, valores.concat([0]));
+        var margem = maior * 1.35;
+        return Math.ceil(margem / passo) * passo;
+      }
+
+      function renderCharts(dados, cenarios) {
+        var fluxo = state.fluxo || getFluxo(dados);
+        var filtrados = getFiltros(cenarios);
+        if (!filtrados.length) filtrados = cenarios.slice();
+        var maxCobertura = escalaComFolga(
+          fluxo.linhas.map(function (l) { return Math.max(l.entradasCom, l.entradasSem, l.gastos); }),
+          25000
+        );
+
+        drawChart("chartCobertura", "coberturaFallback", {
+          type: "bar",
+          data: {
+            labels: fluxo.linhas.map(function (l) { return "S" + l.semana; }),
+            datasets: [
+              { label: "Entradas com antecipacao", data: fluxo.linhas.map(function (l) { return l.entradasCom; }), backgroundColor: "#111827" },
+              { label: "Entradas sem antecipacao", data: fluxo.linhas.map(function (l) { return l.entradasSem; }), backgroundColor: "#b45309" },
+              { label: "Gastos semanais", data: fluxo.linhas.map(function (l) { return l.gastos; }), type: "line", borderColor: "#b91c1c", backgroundColor: "rgba(185,28,28,.08)", tension: .2 }
+            ]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } }, scales: { y: { beginAtZero: true, suggestedMax: maxCobertura, ticks: { callback: function (v) { return money(v); } } } } }
+        });
+
+        drawChart("chartFluxo", "fluxoFallback", {
+          type: "line",
+          data: {
+            labels: fluxo.linhas.map(function (l) { return "S" + l.semana; }),
+            datasets: [
+              { label: "Com antecipacao", data: fluxo.linhas.map(function (l) { return l.caixaCom; }), borderColor: "#111827", backgroundColor: "rgba(17,24,39,.08)", tension: .25 },
+              { label: "Sem antecipacao", data: fluxo.linhas.map(function (l) { return l.caixaSem; }), borderColor: "#b91c1c", backgroundColor: "rgba(185,28,28,.08)", tension: .25 },
+              { label: "Sem antecipacao + PRONAMPE", data: fluxo.linhas.map(function (l) { return l.caixaPronampe; }), borderColor: "#047857", backgroundColor: "rgba(4,120,87,.08)", tension: .25 }
+            ]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } }, scales: { y: { ticks: { callback: function (v) { return money(v); } } } } }
+        });
+
+        drawChart("chartCustos", "custosFallback", {
+          type: "bar",
+          data: {
+            labels: filtrados.map(function (c) { return c.nome; }),
+            datasets: [{ label: "Custo mensal", data: filtrados.map(function (c) { return c.custo; }), backgroundColor: "#b45309" }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { maxRotation: 35, minRotation: 0 } }, y: { ticks: { callback: function (v) { return money(v); } } } } }
+        });
+
+        drawChart("chartMix", "mixFallback", {
+          type: "doughnut",
+          data: {
+            labels: ["Dinheiro", "Pix", "Debito", "Credito"],
+            datasets: [{ data: [dados.valores.dinheiro, dados.valores.pix, dados.valores.debito, dados.valores.credito], backgroundColor: ["#111827", "#047857", "#b45309", "#6b7280"] }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } } }
+        });
+
+        drawChart("chartCapital", "capitalFallback", {
+          type: "bar",
+          data: {
+            labels: ["Minimo contas", "Contas + reserva", "Colchao recomendado", "PRONAMPE informado"],
+            datasets: [{ label: "Valor", data: [state.capitalDetalhe.minimoPagarContas, state.capitalDetalhe.minimoComReserva, state.capitalNecessario, num("valorPronampe")], backgroundColor: ["#047857", "#d97706", "#b91c1c", "#111827"] }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { ticks: { callback: function (v) { return money(v); } } } } }
+        });
+      }
+
+      function renderModes() {
+        document.querySelectorAll(".mode").forEach(function (label) {
+          var input = label.querySelector("input");
+          label.classList.toggle("selected", input && input.checked);
+        });
+      }
+
+      function recalc() {
+        var dados = getDadosVenda();
+        var cenarios = getCenarios(dados);
+        state.dados = dados;
+        state.cenarios = cenarios;
+        state.capitalDetalhe = getCapitalDetalhado(dados);
+        state.capitalNecessario = state.capitalDetalhe.capitalAlvo;
+        state.melhorGeral = best(cenarios);
+
+        renderModes();
+        renderMix(dados);
+        renderFluxo(dados);
+        renderCaixa(dados, cenarios);
+        renderResultado(cenarios);
+        renderPronampe();
+        renderConclusao(cenarios);
+        renderCharts(dados, cenarios);
+      }
+
+      function showPage(page) {
+        if (!pages[page]) return;
+        document.querySelectorAll(".page").forEach(function (node) {
+          node.classList.toggle("active", node.id === "page-" + page);
+        });
+        document.querySelectorAll("[data-page]").forEach(function (node) {
+          node.classList.toggle("active", node.getAttribute("data-page") === page);
+        });
+        setText("pageTitle", pages[page][0]);
+        setText("pageDescription", pages[page][1]);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        recalc();
+      }
+
+      function bindEvents() {
+        document.querySelectorAll("[data-page]").forEach(function (node) {
+          node.addEventListener("click", function () { showPage(node.getAttribute("data-page")); });
+        });
+        document.querySelectorAll("[data-go]").forEach(function (node) {
+          node.addEventListener("click", function () { showPage(node.getAttribute("data-go")); });
+        });
+        document.querySelectorAll("[data-fill-pronampe]").forEach(function (node) {
+          node.addEventListener("click", function () {
+            var tipo = node.getAttribute("data-fill-pronampe");
+            var detalhe = state.capitalDetalhe || getCapitalDetalhado(state.dados || getDadosVenda());
+            var valor = tipo === "contas" ? detalhe.minimoPagarContas : (tipo === "reserva" ? detalhe.minimoComReserva : detalhe.capitalAlvo);
+            if (el("valorPronampe")) el("valorPronampe").value = Math.ceil(valor / 100) * 100;
+            recalc();
+          });
+        });
+        document.querySelectorAll("input, select").forEach(function (node) {
+          node.addEventListener("input", recalc);
+          node.addEventListener("change", recalc);
+        });
+        var limpar = el("limparFiltros");
+        if (limpar) {
+          limpar.addEventListener("click", function () {
+            el("filtroBanco").value = "todos";
+            el("filtroAnt").value = "todos";
+            el("filtroBandeira").value = "todos";
+            recalc();
+          });
+        }
+      }
+
+      document.addEventListener("DOMContentLoaded", function () {
+        bindEvents();
+        recalc();
+      });
+    }());
+  </script>
+</body>
+</html>
